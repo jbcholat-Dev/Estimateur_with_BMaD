@@ -1,0 +1,237 @@
+{
+  "project_name": "Estimateur Immobilier Automatise v1.0",
+  "mission": "Reduire le temps de production des estimations immobilieres de 50% en automatisant la collecte, l'analyse et le calcul de 4 methodes d'estimation complementaires",
+  "epics": [
+    {
+      "id": 1,
+      "name": "Onglet Comparables Vendues (DVF+)",
+      "story_points": 21,
+      "phase": "Phase 1",
+      "description": "Analyser les transactions passees similaires au bien estime. Calcul automatique score similarite, filtrage manuel, selection checkbox, metriques calculees (mediane, prix/m2, boxplot). Carte interactive avec Street View.",
+      "user_stories": [
+        {
+          "id": 1,
+          "title": "Formulaire de saisie du bien à estimer",
+          "sprint": 1,
+          "acceptance_criteria": [
+            "Formulaire contient tous les champs obligatoires (adresse, type bien, surface, pieces, DPE)",
+            "Geocodage automatique via API Adresse Etalab fonctionnel",
+            "Champs conditionnels apparaissent selon type bien (terrain pour Maison)",
+            "Validation des champs obligatoires avant calcul",
+            "Donnees stockees dans session_state pour utilisation dans autres onglets"
+          ],
+          "priority": "Must Have",
+          "effort": "3 SP"
+        },
+        {
+          "id": 2,
+          "title": "Calcul similarité et affichage top 30 comparables DVF+",
+          "sprint": 1,
+          "acceptance_criteria": [
+            "Algorithme calcule score similarite base sur ponderation definie (surface 25%, pieces 15%, DPE 15%, distance 20%, anciennete 10%, type bien 15%)",
+            "Top 30 comparables affiches dans tableau avec toutes colonnes requises",
+            "Scores de similarite affiches en pourcentage (0-100%)",
+            "Calcul < 3 secondes pour recherche dans rayon 10km",
+            "Donnees DVF+ correctement recuperees depuis Supabase"
+          ],
+          "priority": "Must Have",
+          "effort": "5 SP"
+        },
+        {
+          "id": 3,
+          "title": "Carte interactive avec marqueurs colorés selon similarité",
+          "sprint": 1,
+          "acceptance_criteria": [
+            "Carte interactive Folium affichee au-dessus du tableau",
+            "Marqueur rouge pour bien a estimer + points colores pour comparables (gradient selon similarite)",
+            "Clic sur marqueur ouvre panneau avec Street View + details bien",
+            "Carte centre automatiquement sur bien a estimer",
+            "Performance: chargement carte < 2 secondes"
+          ],
+          "priority": "Must Have",
+          "effort": "3 SP"
+        },
+        {
+          "id": 4,
+          "title": "Street View au clic sur marqueur",
+          "sprint": 2,
+          "acceptance_criteria": [
+            "Integration Google Street View API fonctionnelle",
+            "Photo Street View affichee au clic sur marqueur",
+            "Fallback si Street View indisponible (message + photo generique)",
+            "Panneau affiche adresse, prix, surface, date, score",
+            "Budget API Google Maps respecte (200 euros/mois max)"
+          ],
+          "priority": "Must Have",
+          "effort": "2 SP"
+        },
+        {
+          "id": 5,
+          "title": "Filtres manuels (rayon, années, similarité)",
+          "sprint": 2,
+          "acceptance_criteria": [
+            "Sliders pour rayon km (1-20km), annees (1-10 ans), similarite min (0-100%)",
+            "Filtrage temps reel du tableau selon criteres",
+            "Nombre de resultats mis a jour dynamiquement",
+            "Performance: filtrage < 1 seconde",
+            "Valeurs par defaut pertinentes (rayon 5km, 5 ans, 50% similarite)"
+          ],
+          "priority": "Must Have",
+          "effort": "3 SP"
+        },
+        {
+          "id": 6,
+          "title": "Sélection checkbox et calcul métriques",
+          "sprint": 2,
+          "acceptance_criteria": [
+            "Checkbox pour chaque ligne du tableau",
+            "Selection multiple possible (5-7 biens recommandes)",
+            "Calcul automatique metriques: mediane, prix/m2, boxplot Plotly",
+            "Metriques mis a jour en temps reel lors selection/deselection",
+            "Validation: minimum 3 biens selectionnes pour calcul valide"
+          ],
+          "priority": "Must Have",
+          "effort": "2 SP"
+        },
+        {
+          "id": 7,
+          "title": "Colonne prix ajusté pouvoir d'achat",
+          "sprint": 2,
+          "acceptance_criteria": [
+            "Colonne prix ajuste affichee dans tableau avec formule basee sur taux emprunt historique",
+            "Source donnees taux emprunt Banque de France identifiee et integree",
+            "Calcul ajustement pouvoir achat correct (variation selon annee transaction)",
+            "Explication formule disponible (tooltip ou note)",
+            "Valeurs ajustees utilisees dans calculs metriques"
+          ],
+          "priority": "Must Have",
+          "effort": "3 SP"
+        }
+      ],
+      "onglet": "Onglet 1"
+    },
+    {
+      "id": 2,
+      "name": "Onglet Comparables en Vente (Perplexity)",
+      "story_points": 13,
+      "phase": "Phase 1",
+      "description": "Analyser les annonces actuelles du marche. Scan web via API Perplexity (SeLoger, LeBonCoin, etc.). Filtrage manuel, selection, metriques.",
+      "user_stories": [
+        {
+          "id": 8,
+          "title": "Intégration API Perplexity scan annonces web",
+          "sprint": 3,
+          "acceptance_criteria": [
+            "Integration API Perplexity fonctionnelle pour scan annonces web",
+            "Prompt structure pour recherche annonces similaires au bien",
+            "Output JSON structure avec adresse, prix, surface, URL annonce",
+            "Gestion erreurs API (retry, fallback, messages utilisateur)",
+            "Budget API Perplexity respecte"
+          ],
+          "priority": "Should Have",
+          "effort": "5 SP"
+        },
+        {
+          "id": 9,
+          "title": "Carte, filtres et sélection onglet comparables en vente",
+          "sprint": 3,
+          "acceptance_criteria": [
+            "Onglet 2 reprend pattern Onglet 1: carte + tableau + filtres + selection",
+            "Donnees Perplexity affichees dans tableau avec colonnes identiques",
+            "Carte avec points verts pour biens en vente",
+            "Filtres fonctionnels (rayon, prix, surface)",
+            "Selection checkbox + calcul metriques identique Onglet 1"
+          ],
+          "priority": "Should Have",
+          "effort": "8 SP"
+        }
+      ],
+      "onglet": "Onglet 2"
+    },
+    {
+      "id": 3,
+      "name": "Onglet Méthode Additionnelle (Maisons)",
+      "story_points": 8,
+      "phase": "Phase 2",
+      "description": "Calculer valeur terrain + cout construction + ajustements. Automatisation Perplexity pour recherche prix/m2 terrain et cout construction neuf dans la zone.",
+      "user_stories": [
+        {
+          "id": 10,
+          "title": "Méthode additionnelle avec recherche Perplexity prix zone",
+          "sprint": 4,
+          "acceptance_criteria": [
+            "API Perplexity recherche prix/m2 terrain et cout construction neuf dans zone",
+            "Champs auto-remplies avec valeurs recherchees",
+            "Sliders ajustement coefficients vetuste et environnement",
+            "Calcul valeur brute et ajustee affiche en temps reel",
+            "Formule detaillee visible pour transparence"
+          ],
+          "priority": "Should Have",
+          "effort": "8 SP"
+        }
+      ],
+      "onglet": "Onglet 3"
+    },
+    {
+      "id": 4,
+      "name": "Onglet Méthode Locative (Appartements)",
+      "story_points": 5,
+      "phase": "Phase 2",
+      "description": "Calculer valeur basee sur rendement locatif. Automatisation Perplexity pour recherche taux de rendement espere.",
+      "user_stories": [
+        {
+          "id": 11,
+          "title": "Méthode locative avec recherche Perplexity taux rendement",
+          "sprint": 4,
+          "acceptance_criteria": [
+            "Input loyer mensuel fonctionnel",
+            "API Perplexity recherche taux rendement espere pour type bien + commune",
+            "Affichage 3 scenarios: prudent, moyen, optimiste",
+            "Calcul valeur bien pour chaque scenario (Loyer annuel / Taux rendement)",
+            "Validation: taux rendement coherents (2-8%)"
+          ],
+          "priority": "Should Have",
+          "effort": "5 SP"
+        }
+      ],
+      "onglet": "Onglet 4"
+    },
+    {
+      "id": 5,
+      "name": "Onglet Synthèse et Pondération",
+      "story_points": 13,
+      "phase": "Phase 2",
+      "description": "",
+      "user_stories": [
+        {
+          "id": 12,
+          "title": "Pondération ajustable avec contrainte 100%",
+          "sprint": 5,
+          "acceptance_criteria": [
+            "Affichage des 3-4 valeurs calculees selon type bien",
+            "Sliders % pour chaque methode avec contrainte total = 100%",
+            "Logique conditionnelle Maisons vs Appartements (methodes actives/desactivees)",
+            "Calcul estimation finale ponderee en temps reel",
+            "Valeurs par defaut: 50% vendus, 30% vente, 20% additionnelle/locative"
+          ],
+          "priority": "Should Have",
+          "effort": "5 SP"
+        },
+        {
+          "id": 13,
+          "title": "Graphique comparatif horizontal vendus vs en vente",
+          "sprint": 5,
+          "acceptance_criteria": [
+            "Graphique Plotly horizontal avec tous biens retenus (onglets 1+2)",
+            "Code couleur: bleu pour vendus, vert pour en vente",
+            "Lignes medianes affichees pour detecter surestimation/sous-estimation",
+            "Graphique interactif (zoom, hover details)",
+            "Performance: generation graphique < 2 secondes"
+          ],
+          "priority": "Should Have",
+          "effort": "8 SP"
+        }
+      ]
+    }
+  ]
+}
