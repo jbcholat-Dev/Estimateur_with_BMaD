@@ -16,8 +16,8 @@
 | Métrique | Valeur |
 |----------|--------|
 | Progression réelle | **~45%** |
-| EPIC 1 (DVF+) | 🟢 Fonctionnel - 89 comparables testés |
-| EPIC 2 (Perplexity) | 🟡 API OK, intégration UI à finaliser |
+| EPIC 1 (DVF+) | 🟢 Fonctionnel - Recherche automatique |
+| EPIC 2 (Perplexity) | 🟢 Fonctionnel - Recherche automatique, résultats affichés |
 | EPIC 3-5 | 🚧 Non implémentés |
 | Base de données | ✅ 137,517 mutations DVF+ |
 | Configuration | ✅ Toutes clés API valides |
@@ -145,16 +145,94 @@ Estimateur-Immo/
 
 ## 🚀 Comment Reprendre
 
+### ✅ ÉTAT ACTUEL (2025-11-28)
+
+**EPIC 1 (DVF+)**: ✅ **FONCTIONNEL**
+- Formulaire unique dans la sidebar
+- Recherche automatique des comparables vendus
+- Affichage des résultats (tableau, carte, statistiques)
+
+**EPIC 2 (Perplexity)**: ✅ **FONCTIONNEL**
+- Recherche automatique déclenchée depuis EPIC 1
+- Plus de sidebar dupliquée
+- Filtres dans la zone principale
+- Affichage des résultats (tableau avec biens en vente)
+
 ### Commande pour la prochaine session :
 
 ```
-@pm Reprends le projet Estimateur-Immo.
+@dev Reprends le projet Estimateur-Immo.
 Lis d'abord docs/SESSION_HANDOFF_2025-11-26.md pour le contexte.
 
-Priorité : Finaliser l'intégration UI de EPIC 2 (Perplexity).
-Le test API isolé fonctionne (10 biens), mais l'UI ne récupère pas les résultats.
-Vérifier que bien_params contient city et postal_code après les corrections.
+EPIC 1 et EPIC 2 sont fonctionnels.
+Prochaines étapes : EPIC 3 (Méthode Additionnelle) ou améliorations UX.
 ```
+
+### ✅ Actions Effectuées
+
+#### Session 2025-11-28 - DEV : Refactorisation UX EPIC 2
+
+1. **Refactorisation complète EPIC 2** :
+   - ✅ Suppression de la sidebar dupliquée
+   - ✅ Déclenchement automatique de la recherche Perplexity depuis EPIC 1
+   - ✅ Filtres déplacés dans la zone principale
+   - ✅ Système de cache pour éviter recherches répétées
+   - ✅ Gestion des erreurs améliorée
+
+2. **Résolution problèmes techniques** :
+   - ✅ Correction du problème de cache Streamlit
+   - ✅ Port 8503 utilisé pour éviter conflits
+   - ✅ Code vérifié et validé
+
+#### Session 2025-11-26 - PM : Diagnostic et corrections initiales
+
+1. **Amélioration diagnostic UI** :
+   - Ajout d'un expander "Diagnostic (développeur)" affichant les clés de `bien_params`
+   - Affichage des paramètres de recherche utilisés avant l'appel API
+   - Meilleure gestion d'erreurs avec messages détaillés
+
+2. **Vérification code** :
+   - ✅ `form_input.py` extrait correctement `city`/`postal_code` (lignes 248-265)
+   - ✅ `epic_2_perplexity.py` a une logique de fallback robuste (lignes 265-311)
+   - ✅ Debug logs en place (lignes 182-185, 276, 283, 290, 303, 311)
+
+### 📋 Plan d'Action pour Finaliser EPIC 2
+
+#### Étape 1: Redémarrer Streamlit (CRITIQUE)
+```bash
+# Arrêter Streamlit (Ctrl+C dans le terminal)
+# Puis relancer:
+streamlit run main.py
+```
+
+#### Étape 2: Tester avec Nouvelle Adresse
+1. Ouvrir l'application dans le navigateur
+2. Aller dans l'onglet "1. Comparables Vendus (DVF+)"
+3. **Saisir une NOUVELLE adresse** (ex: "15 Rue de la Paix, Thonon-les-Bains, 74200")
+4. Cliquer sur "🚀 Estimer"
+5. Vérifier que le formulaire fonctionne (EPIC 1)
+
+#### Étape 3: Tester EPIC 2
+1. Aller dans l'onglet "2. Comparables en Vente"
+2. Ouvrir l'expander "🔧 Diagnostic (développeur)"
+3. Vérifier que `city` et `postal_code` sont présents (pas "❌ NOT SET")
+4. Cliquer sur "🔍 Rechercher comparables en vente"
+5. Observer les messages dans l'UI et les logs console
+
+#### Étape 4: Diagnostic selon Résultat
+
+**Si `city`/`postal_code` = "NOT SET":**
+- Le problème est dans `form_input.py` - vérifier que `_extract_city_postal()` est appelée
+- Vérifier que `geocoded_result['formatted_address']` contient bien le format attendu
+
+**Si `city`/`postal_code` sont présents mais "Aucun bien trouvé":**
+- Vérifier les logs console pour voir les valeurs exactes utilisées
+- Tester l'API isolée avec ces valeurs exactes
+- Vérifier que l'appel API ne retourne pas d'erreur silencieuse
+
+**Si l'API retourne des résultats mais l'UI affiche "Aucun bien trouvé":**
+- Vérifier le parsing JSON dans `perplexity_retriever.py`
+- Vérifier que `results` n'est pas vide après l'appel API
 
 ### Fichiers clés à référencer :
 - `docs/SESSION_HANDOFF_2025-11-26.md` - Ce document

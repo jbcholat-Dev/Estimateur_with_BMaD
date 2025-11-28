@@ -161,9 +161,11 @@ def render():
     """
     Fonction principale pour afficher l'EPIC 2 : Comparables en Vente (Perplexity)
     Utilise les paramètres du bien saisi dans le formulaire principal.
+    Se déclenche automatiquement quand le formulaire principal est soumis.
     """
     st.markdown("## 🏪 Comparables en Vente (Web)")
     st.markdown("Biens actuellement en vente trouvés via IA - Perplexity API")
+    st.markdown("**🔄 Version refactorisée - Pas de sidebar - Recherche automatique**")
 
     # --- Vérification: bien_params dans session_state ---
     if 'bien_params' not in st.session_state or st.session_state['bien_params'] is None:
@@ -171,8 +173,10 @@ def render():
         ℹ️ **Aucun bien saisie**
 
         Pour voir les comparables en vente, veuillez d'abord :
-        1. Remplir le formulaire dans la barre latérale
+        1. Remplir le formulaire dans la barre latérale (onglet EPIC 1)
         2. Cliquer sur "🚀 Estimer"
+        
+        La recherche Perplexity se lancera automatiquement en arrière-plan.
         """)
         return
 
@@ -183,6 +187,16 @@ def render():
     logger.info(f"[DEBUG] bien_params city: {bien_params.get('city', 'NOT SET')}")
     logger.info(f"[DEBUG] bien_params postal_code: {bien_params.get('postal_code', 'NOT SET')}")
     logger.info(f"[DEBUG] bien_params formatted_address: {bien_params.get('formatted_address', 'NOT SET')}")
+    
+    # Affichage diagnostic dans l'UI (mode développeur)
+    with st.expander("🔧 Diagnostic (développeur)", expanded=False):
+        st.code(f"""
+Clés disponibles dans bien_params: {list(bien_params.keys())}
+City: {bien_params.get('city', '❌ NOT SET')}
+Postal Code: {bien_params.get('postal_code', '❌ NOT SET')}
+Formatted Address: {bien_params.get('formatted_address', '❌ NOT SET')}
+Address: {bien_params.get('address', '❌ NOT SET')}
+        """)
 
     # --- Initialisation Service Perplexity ---
     perplexity_service = get_perplexity_service()
@@ -190,72 +204,124 @@ def render():
         st.error("[ERROR] Service Perplexity non initialisé. Vérifiez configuration PERPLEXITY_API_KEY")
         return
 
-    # --- Layout: Sidebar pour filtres ---
-    with st.sidebar:
-        st.markdown("### 🔍 Filtres - Comparables Vente")
-
-        # Rayon de recherche
+    # --- Filtres dans la zone principale (pas dans sidebar) ---
+    st.markdown("### 🔍 Paramètres de recherche")
+    
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
         rayon_km = st.slider(
             "Rayon de recherche (km)",
             min_value=1,
             max_value=50,
             value=5,
             step=1,
-            help="Rayon autour du bien"
+            help="Rayon autour du bien",
+            key="perplexity_rayon_km"
         )
-
-        # Type de bien
+    
+    with col2:
         property_type_options = ["all", "apartment", "house", "studio", "townhouse"]
         property_type = st.selectbox(
             "Type de bien",
             options=property_type_options,
             index=0,
-            help="Filtrer par type de bien"
+            help="Filtrer par type de bien",
+            key="perplexity_property_type"
         )
-
-        # Fourchette de prix
-        st.markdown("**Fourchette de prix (€)**")
-        col1, col2 = st.columns(2)
-        with col1:
+    
+    with col3:
+        # Fourchette de prix compacte
+        st.markdown("**Fourchette de prix**")
+        price_col1, price_col2 = st.columns(2)
+        with price_col1:
             price_min = st.number_input(
-                "Prix min",
+                "Min (€)",
                 min_value=0,
                 value=100000,
                 step=50000,
-                key="price_min_filter"
+                key="perplexity_price_min",
+                label_visibility="collapsed"
             )
-        with col2:
+        with price_col2:
             price_max = st.number_input(
-                "Prix max",
+                "Max (€)",
                 min_value=100000,
                 value=1000000,
                 step=50000,
-                key="price_max_filter"
+                key="perplexity_price_max",
+                label_visibility="collapsed"
             )
+    
+    # Date minimale de publication (optionnel)
+    publication_after = st.date_input(
+        "Annonces publiées après le (optionnel)",
+        value=None,
+        help="Laisser vide pour voir toutes les annonces",
+        key="perplexity_publication_after"
+    )
+    
+    st.markdown("---")
 
-        # Date minimale de publication
-        publication_after = st.date_input(
-            "Annonces publiées après le",
-            value=None,
-            help="Laisser vide pour voir toutes les annonces"
-        )
+    # --- Détection de changement de paramètres pour éviter recherches répétées ---
+    current_search_params = {
+        "address": bien_params.get('address'),
+        "city": bien_params.get('city'),
+        "postal_code": bien_params.get('postal_code'),
+        "rayon_km": rayon_km,
+        "property_type": property_type,
+        "price_min": price_min,
+        "price_max": price_max,
+    }
+    
+    last_search_params = st.session_state.get('last_perplexity_search_params')
+    
+    # Détecter si c'est un nouveau bien (adresse changée) ou juste des filtres modifiés
+    is_new_property = (
+        last_search_params is None or
+        last_search_params.get('address') != current_search_params.get('address') or
+        last_search_params.get('city') != current_search_params.get('city') or
+        last_search_params.get('postal_code') != current_search_params.get('postal_code')
+    )
+    
+    filters_changed = (
+        last_search_params is not None and
+        not is_new_property and
+        last_search_params != current_search_params
+    )
+    
+    # Bouton pour relancer manuellement si les filtres ont changé (mais pas le bien)
+    if filters_changed and st.session_state.get('perplexity_search_completed'):
+        col1, col2 = st.columns([3, 1])
+        with col1:
+            st.info("⚠️ Les filtres de recherche ont changé. Cliquez sur le bouton pour relancer la recherche avec les nouveaux filtres.")
+        with col2:
+            manual_search = st.button("🔄 Relancer la recherche", use_container_width=True, type="primary", key="manual_perplexity_search")
+            if manual_search:
+                st.session_state['last_perplexity_search_params'] = None  # Force la recherche
+                st.rerun()
+    
+    # Déclencher la recherche automatiquement si :
+    # 1. C'est un nouveau bien (déclenchement depuis EPIC 1) - PRIORITÉ
+    # 2. Il n'y a pas encore de résultats en cache pour ce bien
+    should_search = (
+        st.session_state.get('trigger_dvf_analysis', False) or  # Déclenchement automatique depuis EPIC 1
+        is_new_property  # Nouveau bien = toujours rechercher
+    )
 
-        st.markdown("---")
-
-        # Bouton recherche
-        search_button = st.button(
-            "🔍 Rechercher comparables en vente",
-            use_container_width=True,
-            type="primary"
-        )
-
-    # --- Logique de recherche ---
-    if search_button or st.session_state.get('perplexity_results_cached'):
-        # Marquer recherche comme déjà effectuée
-        st.session_state['perplexity_results_cached'] = True
+    # --- Logique de recherche automatique ---
+    logger.info(f"[DEBUG] should_search={should_search}, trigger_dvf_analysis={st.session_state.get('trigger_dvf_analysis', False)}, is_new_property={is_new_property}")
+    
+    if should_search:
+        # Marquer les paramètres de recherche actuels
+        st.session_state['last_perplexity_search_params'] = current_search_params
+        # Réinitialiser le flag de déclenchement DVF pour éviter les recherches répétées
+        if st.session_state.get('trigger_dvf_analysis'):
+            logger.info("[INFO] Déclenchement automatique Perplexity depuis EPIC 1")
+            st.session_state['trigger_dvf_analysis'] = False
 
         # Afficher spinner pendant recherche
-        with st.spinner("⏳ Recherche sur le web via Perplexity..."):
+        with st.spinner("⏳ Recherche sur le web via Perplexity (cela peut prendre 30-90 secondes)..."):
             try:
                 # Construire la query pour Perplexity
                 logger.info(f"[INFO] Recherche Perplexity: {bien_params['address']}")
@@ -310,25 +376,50 @@ def render():
                 
                 logger.info(f"[INFO] Recherche: city={city}, postal_code={postal_code}")
                 
+                # Afficher les paramètres de recherche utilisés
+                st.info(f"🔍 Recherche: **{city}** ({postal_code}) - Rayon: {rayon_km}km - Type: {property_type}")
+                
                 # Appel API asynchrone
                 loop = asyncio.new_event_loop()
                 asyncio.set_event_loop(loop)
 
-                results = loop.run_until_complete(
-                    perplexity_service.search_properties_for_sale(
-                        city=city,
-                        postal_code=postal_code,
-                        property_type=property_type,
-                        price_min=price_min,
-                        price_max=price_max,
-                        radius_km=rayon_km,
+                try:
+                    results = loop.run_until_complete(
+                        perplexity_service.search_properties_for_sale(
+                            city=city,
+                            postal_code=postal_code,
+                            property_type=property_type,
+                            price_min=price_min,
+                            price_max=price_max,
+                            radius_km=rayon_km,
+                        )
                     )
-                )
+                except Exception as api_error:
+                    st.error(f"❌ Erreur lors de l'appel API Perplexity: {api_error}")
+                    logger.error(f"API Error: {api_error}", exc_info=True)
+                    loop.close()
+                    return
+                finally:
+                    loop.close()
 
-                loop.close()
+                if not results or len(results) == 0:
+                    # Marquer que la recherche est terminée (même si vide)
+                    st.session_state['perplexity_search_completed'] = True
+                    st.session_state['perplexity_results'] = pd.DataFrame()  # DataFrame vide pour éviter recherches répétées
+                    st.warning(f"""
+⚠️ **Aucun bien trouvé** avec ces critères:
+- Ville: {city}
+- Code postal: {postal_code}
+- Rayon: {rayon_km}km
+- Type: {property_type}
+- Prix: {price_min:,.0f}€ - {price_max:,.0f}€
 
-                if not results:
-                    st.warning("⚠️ Aucun bien trouvé avec ces critères.")
+💡 **Suggestions:**
+- Vérifiez que la ville et le code postal sont corrects
+- Augmentez le rayon de recherche
+- Élargissez la fourchette de prix
+- Vérifiez les logs de la console pour plus de détails
+                    """)
                     return
 
                 # Convertir en DataFrame
@@ -343,17 +434,27 @@ def render():
 
                 # Stocker dans session_state
                 st.session_state['perplexity_results'] = results_df
+                st.session_state['perplexity_search_completed'] = True
 
             except Exception as e:
                 st.error(f"[ERROR] Erreur recherche Perplexity: {e}")
-                logger.error(f"Perplexity error: {e}")
+                logger.error(f"Perplexity error: {e}", exc_info=True)
+                st.session_state['perplexity_search_completed'] = False
                 return
-
+    
+    # --- Indicateur de statut si recherche pas encore lancée ---
+    if not should_search and st.session_state.get('perplexity_search_completed') is None:
+        st.info("💡 La recherche Perplexity se lancera automatiquement lorsque vous cliquerez sur '🚀 Estimer' dans l'onglet EPIC 1.")
+        return  # Ne pas afficher les résultats si la recherche n'a pas été lancée
+    
     # --- Affichage des résultats (si existent) ---
     if st.session_state.get('perplexity_results') is not None:
         results_df = st.session_state['perplexity_results']
 
         if len(results_df) == 0:
+            # Ne pas afficher de warning si on vient juste de faire une recherche (déjà affiché plus haut)
+            if st.session_state.get('perplexity_search_completed'):
+                return
             st.warning("⚠️ Aucun résultat à afficher.")
             return
 
