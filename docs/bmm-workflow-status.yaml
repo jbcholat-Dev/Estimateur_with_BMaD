@@ -61,10 +61,11 @@ workflow_status:
     name: "Solutioning"
     workflows:
       - id: "create-architecture"
-        status: "required"
+        status: "docs/architecture.md"
         agent: "architect"
         command: "create-architecture"
         output: "System architecture document"
+        completed: "2025-11-28"
       - id: "create-epics-and-stories"
         status: "required"
         agent: "pm"
