@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.2</storyId>
+    <title>Perplexity Search for Terrain Prices & Construction Costs</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-28</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-2-perplexity-search-terrain-prices-construction-costs.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system</asA>
+    <iWant>query Perplexity API to fetch terrain prices and construction costs for the zone</iWant>
+    <soThat>users can see market-aligned values for the additional valuation calculation</soThat>
+    <tasks>
+      - Extend src/perplexity_retriever.py with new async methods
+      - Update src/ui/epic_4_rental.py render_additional_method() function
+      - Implement error handling & logging
+      - Write integration tests
+      - Verify session state storage
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">Clicking button triggers Perplexity queries</criterion>
+    <criterion id="2">Two parallel queries execute for terrain price and construction cost</criterion>
+    <criterion id="3">Extraction succeeds: numeric values extracted via regex</criterion>
+    <criterion id="4">Extraction fails: fallback values used (terrain=100€/m², construction=1500€/m²)</criterion>
+    <criterion id="5">Cache results by zone key (session lifetime)</criterion>
+    <criterion id="6">If fallback used, show warning message</criterion>
+    <criterion id="7">Display fetched/fallback prices; allow user manual override</criterion>
+    <criterion id="8">Store results in st.session_state['additional_method_data'] with timestamp</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>EPIC 4 Technical Specification</title>
+        <section>Story 4.2 - Perplexity Integration</section>
+        <snippet>Query: Quel est le prix actuel d'un terrain constructible au m² à {city} ? Extract €/m². Fallback terrain=100€/m², construction=1500€/m². Cache results. Show warning if fallback used. Allow user override before calculation.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Section 5.3 - External Services</section>
+        <snippet>Perplexity API via httpx. Supabase PostgreSQL. Google Maps. Use httpx.AsyncClient for parallel queries.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Section 9.1 - Perplexity API</section>
+        <snippet>Endpoint: https://api.perplexity.ai/chat/completions. Model: sonar. Timeout: 90 seconds. Retries: 3 with exponential backoff. Response parsing: JSON direct, markdown code block, regex extraction.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>Section 4.4 - EPIC 3 Automatisation Perplexity</section>
+        <snippet>Recherche prix/m² terrain dans la zone. Recherche coût construction neuf dans la zone.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>src/perplexity_retriever.py</path>
+        <kind>service</kind>
+        <symbol>PerplexityRetriever class</symbol>
+        <reason>Existing Perplexity service - extend with new methods get_terrain_construction_prices()</reason>
+      </artifact>
+      <artifact>
+        <path>src/perplexity_retriever.py</path>
+        <kind>service</kind>
+        <symbol>get_listings()</symbol>
+        <lines>40-120</lines>
+        <reason>Reference implementation for Perplexity API calls, error handling, response parsing patterns, caching</reason>
+      </artifact>
+      <artifact>
+        <path>src/ui/epic_2_perplexity.py</path>
+        <kind>controller</kind>
+        <symbol>render()</symbol>
+        <reason>Reference for calling Perplexity API from controller, displaying results, handling fallback values</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="httpx" version=">=0.24.0" reason="Async HTTP client for parallel Perplexity API calls" />
+        <package name="asyncio" version="builtin" reason="Async operations (gather for parallel queries)" />
+        <package name="re" version="builtin" reason="Regex extraction patterns for prices" />
+        <package name="logging" version="builtin" reason="Error and warning logging" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint priority="critical">Service Pattern: extend existing perplexity_retriever.py, don't create new file</constraint>
+    <constraint priority="critical">Async Implementation: use async/await with httpx.AsyncClient for parallel queries</constraint>
+    <constraint priority="critical">Regex Patterns: terrain/construction price extraction: (\d+(?:,\d+)?)\s*€?\s*/?m²?</constraint>
+    <constraint priority="high">Fallback Values: terrain=100€/m², construction=1500€/m², both hardcoded with comments</constraint>
+    <constraint priority="high">Caching Strategy: key format {city}_{postal_code}_terrain_construction, session lifetime</constraint>
+    <constraint priority="high">Error Handling: log all failures at error level with context (city, error message)</constraint>
+    <constraint priority="medium">User Override: allow manual price entry before calculation (don't lock to Perplexity results)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>get_terrain_construction_prices()</name>
+      <kind>Async Service Method</kind>
+      <signature>async def get_terrain_construction_prices(city: str, postal_code: str) -> dict</signature>
+      <path>src/perplexity_retriever.py</path>
+      <description>Execute two parallel Perplexity queries to fetch terrain price/m² and construction cost/m². Return dict: {'terrain_price_per_m2': float, 'construction_cost_per_m2': float, 'source': str}</description>
+    </interface>
+    <interface>
+      <name>additional_method_data</name>
+      <kind>Session State Dict</kind>
+      <signature>st.session_state['additional_method_data']: Dict[str, Any]</signature>
+      <description>Stores: terrain_price_per_m2 (float), construction_cost_per_m2 (float), date_retrieved (ISO), source (str)</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Integration tests use pytest with unittest.mock.patch for mocking Perplexity API responses. Mock async functions using AsyncMock. Test frameworks: pytest-asyncio for async tests.</standards>
+    <locations>tests/integration/test_epic_4_perplexity.py (to be created)</locations>
+    <ideas>
+      <idea id="ac-2">Test parallel query execution: mock Perplexity API, verify both queries called concurrently</idea>
+      <idea id="ac-3">Test extraction success: mock API responses with known price strings, verify extraction correct</idea>
+      <idea id="ac-4">Test extraction failure: mock API with malformed responses, verify fallback values used</idea>
+      <idea id="ac-5">Test caching: call same city twice, verify second call uses cached value (no duplicate API call)</idea>
+      <idea id="ac-8">Test session state storage: verify results stored in st.session_state['additional_method_data']</idea>
+    </ideas>
+  </tests>
+
+  <developmentGuidance>
+    <note>This story depends on Story 4.1 (form already exists in epic_4_rental.py). It extends perplexity_retriever.py with new async method.</note>
+    <note>Reuse existing patterns from src/perplexity_retriever.py::get_listings() for API structure and error handling.</note>
+    <note>Caching: use simple dict-based session state caching (no external cache needed for v1.0)</note>
+    <note>Parallel queries: use asyncio.gather() to execute both Perplexity queries simultaneously</note>
+    <note>Prompts must be in French matching zone context (Chablais/Annemasse)</note>
+  </developmentGuidance>
+</story-context>

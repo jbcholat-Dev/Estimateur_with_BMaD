@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.1</storyId>
+    <title>Additional Valuation Method Form Input</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-28</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-1-additional-valuation-method-form-input.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>developer implementing EPIC 4</asA>
+    <iWant>create a form for collecting terrain size and displaying adjustment coefficients</iWant>
+    <soThat>users can input parameters for the additional valuation method (houses only)</soThat>
+    <tasks>
+      - Create controller file src/ui/epic_4_rental.py following Controller Pattern
+      - Implement form rendering for Maison properties
+      - Implement conditional rendering for non-Maison properties
+      - Add logging throughout form logic
+      - Write unit tests
+      - Verify form persists via session_state
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">Form renders ONLY if bien_params.property_type == "Maison"</criterion>
+    <criterion id="2">Form includes: Terrain Size, Note text, Coefficients (read-only), Search button</criterion>
+    <criterion id="3">If property_type != "Maison": display info message "Méthode additionnelle réservée aux maisons"</criterion>
+    <criterion id="4">Form persists across tab switches via st.session_state</criterion>
+    <criterion id="5">Terrain size input validates: > 0 and < 100,000 m²</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>EPIC 4 Technical Specification</title>
+        <section>Story 4.1 - Additional Valuation Method Form Input</section>
+        <snippet>Form renders ONLY if bien_params.property_type == "Maison". Form includes: Terrain Size (m²) number input, Note text, Vetuste Coefficient read-only display, Environnement Coefficient read-only display, Button: "Rechercher Prix Terrain & Coûts Construction"</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Section 6.1 - Controller Pattern</section>
+        <snippet>Each EPIC has a dedicated controller in src/ui/epic_X_*.py. Pattern obligatoire: render() function called from main.py. Récupérer bien_params depuis session_state. Afficher message si bien_params None.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Section 8.3 - Session State Structure</section>
+        <snippet>Structure bien_params includes: property_type, surface, terrain_size, vetuste_coef, environnement_coef. bien_params shared across EPICs via st.session_state</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>Section 4.4 - EPIC 3 (Méthode Additionnelle)</section>
+        <snippet>Objectif: Calculer valeur terrain + coût construction + ajustements. Données d'entrée: Surface terrain (m²), Surface habitable (m²), Coefficient vétusté (%), Coefficient environnement (%)</snippet>
+      </doc>
+      <doc>
+        <path>docs/epics.md</path>
+        <title>BMAD Epics Breakdown</title>
+        <section>EPIC 4, Story 4.1</section>
+        <snippet>4-1-additional-valuation-method-form-input: Additional valuation form input (terrain size, auto-populated coefficients)</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>src/ui/epic_1_dvf.py</path>
+        <kind>controller</kind>
+        <symbol>render()</symbol>
+        <reason>Reference implementation for Controller Pattern - shows how to structure EPIC controller with render() function, bien_params retrieval, conditional rendering</reason>
+      </artifact>
+      <artifact>
+        <path>src/ui/epic_2_perplexity.py</path>
+        <kind>controller</kind>
+        <symbol>render()</symbol>
+        <reason>Reference for conditional rendering based on property_type, session_state management, form layout patterns</reason>
+      </artifact>
+      <artifact>
+        <path>src/streamlit_components/form_input.py</path>
+        <kind>component</kind>
+        <symbol>render_form(), _extract_city_postal()</symbol>
+        <lines>1-265</lines>
+        <reason>Reference for form layout, input validation patterns, pre-filling fields from bien_params, error handling</reason>
+      </artifact>
+      <artifact>
+        <path>src/utils/config.py</path>
+        <kind>utility</kind>
+        <symbol>Config class</symbol>
+        <reason>Configuration management pattern used in services</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0" reason="UI framework for form components" />
+        <package name="logging" version="builtin" reason="Logging throughout form logic" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint priority="critical">Controller Pattern: must define render() function as entry point, called from main.py</constraint>
+    <constraint priority="critical">Session State: retrieve bien_params from st.session_state, never assume it exists (check and show info if missing)</constraint>
+    <constraint priority="critical">Property Type Check: form only renders if property_type == "Maison", else show info message</constraint>
+    <constraint priority="high">Input Validation: terrain_size must be positive and < 100,000 m²</constraint>
+    <constraint priority="high">Logging: all form logic must log at debug level for troubleshooting</constraint>
+    <constraint priority="medium">Code Style: follow PEP 8, use type hints on all functions, docstrings minimum 3 lines</constraint>
+    <constraint priority="medium">Error Handling: never raise in UI, always show st.error() message and return gracefully</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>render()</name>
+      <kind>Streamlit Controller Function</kind>
+      <signature>def render() -> None</signature>
+      <path>src/ui/epic_4_rental.py</path>
+      <description>Main entry point for EPIC 4 controller. Called from main.py tab registration. Responsible for rendering both rental and additional forms based on property_type.</description>
+    </interface>
+    <interface>
+      <name>well_params</name>
+      <kind>Session State Dict</kind>
+      <signature>st.session_state['bien_params']: Dict[str, Any]</signature>
+      <description>Shared across EPICs. Contains: address, formatted_address, latitude, longitude, city, postal_code, property_type, surface, rooms, dpe, terrain_size, vetuste_coef, environnement_coef, loyer_mensuel</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Unit tests use pytest framework with fixtures for mocking st.session_state. Follow pytest naming conventions: test_*.py files in tests/unit/ directory. Use monkeypatch fixture for Streamlit mocking.</standards>
+    <locations>tests/unit/test_epic_4_form.py (to be created)</locations>
+    <ideas>
+      <idea id="ac-1">Test form renders for Maison: mock session_state with property_type='Maison', verify st.number_input called</idea>
+      <idea id="ac-3">Test form hidden for Appartement: mock session_state with property_type='Appartement', verify st.info() message displayed</idea>
+      <idea id="ac-4">Test terrain_size pre-fill works: mock session_state with terrain_size=1000, verify field pre-populated</idea>
+      <idea id="ac-5">Test input validation: pass invalid values (0, -1, 100001) to form, verify error message shown</idea>
+    </ideas>
+  </tests>
+
+  <developmentGuidance>
+    <note>This is the FIRST story in EPIC 4. No predecessor context to leverage. Use this story to establish the pattern for epic_4_rental.py that will be extended by Stories 4.2, 4.4, 4.5.</note>
+    <note>File structure: Create src/ui/epic_4_rental.py with render() function. This file will be extended in Stories 4.2, 4.4, 4.5 to add Perplexity calls and calculations.</note>
+    <note>Reuse patterns from EPIC 1 & 2 controllers (src/ui/epic_1_dvf.py, src/ui/epic_2_perplexity.py) for consistency.</note>
+    <note>Session state key: bien_params is already established by EPIC 1. No new session_state keys needed in this story.</note>
+  </developmentGuidance>
+</story-context>

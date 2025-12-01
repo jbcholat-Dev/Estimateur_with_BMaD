@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.6</storyId>
+    <title>Rental Yield Calculation</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-28</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-6-rental-yield-calculation.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>Marie (real estate agent)</asA>
+    <iWant>the system to calculate property value using rental method</iWant>
+    <soThat>I have a valuation based on capitalized rental income and zone yield rates</soThat>
+    <tasks>
+      - Create src/estimation_methods/rental_method.py module
+      - Update src/ui/epic_4_rental.py render_rental_method() function
+      - Implement result display UI
+      - Add logging throughout calculation
+      - Write unit tests
+      - Verify session state storage
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">Button "Calculer" triggers calculation with collected form data</criterion>
+    <criterion id="2">Formula: Annual Rent = Monthly Rent × 12</criterion>
+    <criterion id="3">Formula: Net Annual Rent = Annual Rent - (Charges + Tax Foncière + Other Fees)</criterion>
+    <criterion id="4">Formula: Valuation = Annual Rent / (Yield Rate / 100)</criterion>
+    <criterion id="5">All values rounded to nearest €100</criterion>
+    <criterion id="6">Display results: Annual Rent, Net Annual Rent, Calculated Valuation, Yield Rate</criterion>
+    <criterion id="7">Show comparison to zone average (Bon/Moyen/Faible indicator)</criterion>
+    <criterion id="8">Results stored in st.session_state['rental_valuation'] with metadata</criterion>
+    <criterion id="9">Show explainer tooltip with formulas</criterion>
+    <criterion id="10">No calculation if required data missing (show error message)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>EPIC 4 Technical Specification</title>
+        <section>Story 4.6 - Rental Calculation</section>
+        <snippet>Formula: Annual Rent = Monthly Rent × 12. Formula: Net = Annual - (Charges + Tax + Other). Formula: Valuation = Annual / (Rate / 100). Comparative indicator: Bon/Moyen/Faible. Return dict with results.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>Section 4.5 - Méthode Locative Formula</section>
+        <snippet>Loyer annuel = Loyer mensuel × 12. Valeur bien = Loyer annuel / Taux rendement. Comparaison avec rendement moyen zone.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Section 6.2 - Service Pattern</section>
+        <snippet>Services implement calculation logic with error handling, logging, return dict (not DataFrame for calculations).</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>src/estimation_methods/additional_method.py</path>
+        <kind>module</kind>
+        <symbol>calculate_additional_valuation()</symbol>
+        <reason>Reference pattern for calculation module - follows same structure as this module</reason>
+      </artifact>
+      <artifact>
+        <path>src/estimation_algorithm.py</path>
+        <kind>module</kind>
+        <symbol>calculation functions</symbol>
+        <reason>Reference for formula implementation patterns</reason>
+      </artifact>
+      <artifact>
+        <path>src/ui/epic_1_dvf.py</path>
+        <kind>controller</kind>
+        <symbol>result display patterns</symbol>
+        <reason>Reference for displaying metrics via st.metric() and colors</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="logging" version="builtin" reason="Logging calculation steps" />
+        <package name="datetime" version="builtin" reason="Timestamp for calculation_date" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint priority="critical">Formula: Annual Rent = Monthly Rent × 12</constraint>
+    <constraint priority="critical">Formula: Net Annual = Annual Rent - (Charges + Tax + Other Fees)</constraint>
+    <constraint priority="critical">Formula: Valuation = Annual Rent / (Yield Rate / 100) - note: Yield Rate is percentage (4.5, not 0.045)</constraint>
+    <constraint priority="critical">Rounding: all monetary values rounded to nearest €100</constraint>
+    <constraint priority="high">Comparative Indicator: Bon (>zone+0.5%), Moyen (±0.5%), Faible (<zone-0.5%)</constraint>
+    <constraint priority="high">Error Handling: validate all inputs before calculation, show error if data missing</constraint>
+    <constraint priority="high">Logging: log calculation start, formula application, results</constraint>
+    <constraint priority="high">Return Type: dict with annual_rent, net_annual_rent, calculated_value, yield_rate, indicator, calculation_date</constraint>
+    <constraint priority="medium">Zone Average Yield: Chablais/Annemasse default 4.5% (use from rental_method_data)</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>calculate_rental_valuation()</name>
+      <kind>Function</kind>
+      <signature>def calculate_rental_valuation(monthly_rent, charges_annual, tax_fonciere_annual, other_fees_annual, rental_yield_rate) -> dict</signature>
+      <path>src/estimation_methods/rental_method.py</path>
+      <description>Calculate property value using capitalized rental income. Returns dict with annual_rent, net_annual_rent, calculated_value, yield_rate, indicator (Bon/Moyen/Faible), calculation_date</description>
+    </interface>
+    <interface>
+      <name>rental_valuation</name>
+      <kind>Session State Dict</kind>
+      <signature>st.session_state['rental_valuation']: Dict[str, Any]</signature>
+      <description>Stores results: monthly_rent, annual_rent, charges_annual, tax_fonciere_annual, other_fees_annual, net_annual_rent, rental_yield_rate, calculated_value, indicator, calculation_date</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Unit tests with pytest for pure calculation logic. Test with known input/output pairs. No mocking needed for calculation function.</standards>
+    <locations>tests/unit/test_rental_method.py (to be created)</locations>
+    <ideas>
+      <idea id="ac-2">Test annual rent formula: 800/month → 9600/year</idea>
+      <idea id="ac-3">Test net rent formula: 9600 - (1200+800+500) = 6900</idea>
+      <idea id="ac-4">Test valuation formula: 9600 / (4.5/100) = 213,333 → 213,300 (rounded)</idea>
+      <idea id="ac-5">Test rounding: verify €100 rounding works</idea>
+      <idea id="ac-7">Test indicator: zone avg 4.5% - test Bon (>5%), Moyen (4-5%), Faible (<3.5%)</idea>
+      <idea id="formula">Example: €800/month, €1200 charges, €800 tax, €500 other fees, 4.5% yield → Valuation €213,300</idea>
+    </ideas>
+  </tests>
+
+  <developmentGuidance>
+    <note>Depends on Stories 4.4 & 4.5 (form and yield rate already available). Implements rental calculation.</note>
+    <note>Create new module src/estimation_methods/rental_method.py following pattern from additional_method.py</note>
+    <note>Yield rate parameter is percentage (4.5) not decimal (0.045) - same as Perplexity query returns</note>
+    <note>Zone average: 4.5% is Chablais/Annemasse reference. Compare valuation yield vs this reference.</note>
+    <note>Example formula verification in Tech Spec shows €800/month with fees → €213,300 valuation</note>
+    <note>Comparative indicator colors: Green=Bon, Orange=Moyen, Red=Faible (use st.metric delta_color parameter)</note>
+  </developmentGuidance>
+</story-context>

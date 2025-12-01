@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.4</storyId>
+    <title>Rental Yield Valuation Method Form</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-28</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-4-rental-yield-valuation-method-form.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>Marie (real estate agent)</asA>
+    <iWant>enter rental income parameters for apartments</iWant>
+    <soThat>I can estimate property valuation via the rental yield method</soThat>
+    <tasks>
+      - Implement form rendering in src/ui/epic_4_rental.py (create render_rental_method() function)
+      - Implement form layout and styling
+      - Add logging throughout form logic
+      - Write unit tests
+      - Verify form persists via session_state
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">Form renders ONLY if bien_params.property_type == "Appartement"</criterion>
+    <criterion id="2">Form includes: Monthly Rental Value, Charges Annual, Tax Foncière Annual, Other Fees Annual, Note text, Search button</criterion>
+    <criterion id="3">If property_type != "Appartement": display info message "Méthode locative réservée aux appartements"</criterion>
+    <criterion id="4">Form persists across tab switches via st.session_state</criterion>
+    <criterion id="5">All inputs validate: >= 0 and < 100,000</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>EPIC 4 Technical Specification</title>
+        <section>Story 4.4 - Rental Form Input</section>
+        <snippet>Form renders ONLY if bien_params.property_type == "Appartement". Form includes: Monthly Rental Value, Charges Annual, Tax Foncière Annual, Other Fees Annual, Note: "Le taux de rendement immobilier sera recherché automatiquement", Button: "Rechercher Taux de Rendement"</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Section 6.1 - Controller Pattern</section>
+        <snippet>Each EPIC controller in src/ui/epic_X_*.py implements render() function. Conditional rendering based on bien_params. Session state management.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>Section 4.5 - Méthode Locative</section>
+        <snippet>Onglet réservé aux appartements. Champs: Loyer mensuel potentiel, Charges annuelles copropriété, Taxe foncière annuelle, Autres frais annuels</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>src/ui/epic_4_rental.py</path>
+        <kind>controller</kind>
+        <symbol>render()</symbol>
+        <reason>Same file as Story 4.1 - add render_rental_method() function alongside render_additional_method()</reason>
+      </artifact>
+      <artifact>
+        <path>src/ui/epic_1_dvf.py</path>
+        <kind>controller</kind>
+        <symbol>conditional rendering patterns</symbol>
+        <reason>Reference for conditional UI display based on property_type</reason>
+      </artifact>
+      <artifact>
+        <path>src/streamlit_components/form_input.py</path>
+        <kind>component</kind>
+        <symbol>form layout patterns</symbol>
+        <reason>Reference for form input styling and layout (2x2 columns)</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="streamlit" version=">=1.28.0" reason="UI framework for form components" />
+        <package name="logging" version="builtin" reason="Logging throughout form logic" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint priority="critical">Conditional Rendering: form only renders if property_type == "Appartement"</constraint>
+    <constraint priority="critical">Error Message: if property_type != "Appartement", display st.info() "Méthode locative réservée aux appartements"</constraint>
+    <constraint priority="high">Input Validation: all numeric inputs must be >= 0 and < 100,000</constraint>
+    <constraint priority="high">Pre-fill Logic: monthly_rent pre-filled if bien_params['loyer_mensuel'] available</constraint>
+    <constraint priority="high">Default Values: charges, tax_fonciere, other_fees default to 0</constraint>
+    <constraint priority="medium">Session State: form inputs persist across tab switches</constraint>
+    <constraint priority="medium">Logging: log form renders and input validation at debug level</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>render_rental_method()</name>
+      <kind>Streamlit Controller Function</kind>
+      <signature>def render_rental_method(bien_params: dict) -> None</signature>
+      <path>src/ui/epic_4_rental.py</path>
+      <description>Render rental yield form for apartments only. Display form with monthly rent, charges, taxes, and other fees inputs. Pre-fill monthly rent if available.</description>
+    </interface>
+    <interface>
+      <name>bien_params</name>
+      <kind>Session State Dict</kind>
+      <signature>st.session_state['bien_params']: Dict[str, Any]</signature>
+      <description>Access: property_type, city, postal_code, loyer_mensuel (if available). Pre-filled from EPIC 1.</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Unit tests use pytest with monkeypatch for Streamlit mocking. Follow EPIC 1/2 test patterns.</standards>
+    <locations>tests/unit/test_epic_4_rental_form.py (to be created)</locations>
+    <ideas>
+      <idea id="ac-1">Test form renders for Appartement: mock property_type='Appartement', verify form components displayed</idea>
+      <idea id="ac-3">Test form hidden for Maison: mock property_type='Maison', verify st.info() message</idea>
+      <idea id="ac-5">Test input validation: pass invalid values (negative, >100k), verify validation error</idea>
+    </ideas>
+  </tests>
+
+  <developmentGuidance>
+    <note>This story runs in PARALLEL with Story 4.1 (both are form stories). They extend the same epic_4_rental.py file.</note>
+    <note>Structure: Add render_rental_method() function to epic_4_rental.py (created in Story 4.1).</note>
+    <note>Layout: Use 2x2 column layout matching EPIC 1/2 patterns for consistency.</note>
+    <note>Reuse session_state patterns from Story 4.1 and EPIC 1/2 controllers.</note>
+  </developmentGuidance>
+</story-context>

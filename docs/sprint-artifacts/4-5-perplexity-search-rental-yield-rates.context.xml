@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.5</storyId>
+    <title>Perplexity Search for Rental Yield Rates</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-28</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-5-perplexity-search-rental-yield-rates.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>system</asA>
+    <iWant>query Perplexity API to fetch rental yield rates for the zone</iWant>
+    <soThat>users can estimate property valuation based on capitalized rental income</soThat>
+    <tasks>
+      - Extend src/perplexity_retriever.py with new async method
+      - Update src/ui/epic_4_rental.py render_rental_method() function
+      - Implement error handling & logging
+      - Write integration tests
+      - Verify session state storage
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">Clicking button triggers Perplexity query</criterion>
+    <criterion id="2">Query: "Quel est le taux de rendement locatif immobilier moyen pour un appartement à {city} ({postal_code}) en 2025 ?"</criterion>
+    <criterion id="3">Extract numeric percentage value via regex: (\d+(?:,\d+)?)\s*%?</criterion>
+    <criterion id="4">Extraction succeeds: numeric value extracted (e.g., "4.5" → 4.5)</criterion>
+    <criterion id="5">Extraction fails: fallback value used (4.5%)</criterion>
+    <criterion id="6">Cache results by key: {city}_{postal_code}_rental_yield (session lifetime)</criterion>
+    <criterion id="7">If fallback used, show warning: "⚠️ Taux estimé (données zone non disponibles)"</criterion>
+    <criterion id="8">Display fetched/fallback rate; allow user manual override before calculation</criterion>
+    <criterion id="9">Store results in st.session_state['rental_method_data'] with timestamp</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>EPIC 4 Technical Specification</title>
+        <section>Story 4.5 - Perplexity Rental Yield</section>
+        <snippet>Query: Quel est le taux de rendement locatif immobilier moyen pour un appartement à {city} ({postal_code}) en 2025 ? Extract percentage. Fallback 4.5%. Cache result. Show warning if fallback used.</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Section 9.1 - Perplexity API</section>
+        <snippet>Endpoint: https://api.perplexity.ai/chat/completions. Model: sonar. Timeout: 90 seconds. Retries: 3 with exponential backoff.</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>Section 4.5 - Référence Zone Chablais/Annemasse</section>
+        <snippet>Taux moyen zone: 4.0-5.0% (net). Bon rendement: > 5.0%. Rendement faible: < 3.5%.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>src/perplexity_retriever.py</path>
+        <kind>service</kind>
+        <symbol>PerplexityRetriever class</symbol>
+        <reason>Extend with new method get_average_rental_yield()</reason>
+      </artifact>
+      <artifact>
+        <path>src/perplexity_retriever.py</path>
+        <kind>service</kind>
+        <symbol>get_listings(), get_terrain_construction_prices()</symbol>
+        <reason>Reference for API call patterns, response parsing, caching, error handling</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="httpx" version=">=0.24.0" reason="Async HTTP for Perplexity API" />
+        <package name="asyncio" version="builtin" reason="Async operations" />
+        <package name="re" version="builtin" reason="Regex extraction for percentage" />
+        <package name="logging" version="builtin" reason="Error and warning logging" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint priority="critical">Service Pattern: extend perplexity_retriever.py with new async method get_average_rental_yield()</constraint>
+    <constraint priority="critical">Single Query: ONE Perplexity query (unlike Story 4.2 which does parallel queries)</constraint>
+    <constraint priority="critical">Regex Pattern: percentage extraction (\d+(?:,\d+)?)\s*%? matches "4.5%", "4,5%", "5 %", "4.5"</constraint>
+    <constraint priority="high">Return Type: float (percentage, e.g., 4.5 not 0.045)</constraint>
+    <constraint priority="high">Fallback Value: 4.5 (Chablais/Annemasse typical rate)</constraint>
+    <constraint priority="high">Caching: key {city}_{postal_code}_rental_yield, session lifetime</constraint>
+    <constraint priority="medium">Prompt Language: French, zone-specific query</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>get_average_rental_yield()</name>
+      <kind>Async Service Method</kind>
+      <signature>async def get_average_rental_yield(city: str, postal_code: str) -> float</signature>
+      <path>src/perplexity_retriever.py</path>
+      <description>Query Perplexity API to fetch rental yield rate for zone. Return percentage (4.5, not 0.045). Use fallback 4.5 if extraction fails.</description>
+    </interface>
+    <interface>
+      <name>rental_method_data</name>
+      <kind>Session State Dict</kind>
+      <signature>st.session_state['rental_method_data']: Dict[str, Any]</signature>
+      <description>Stores: rental_yield_percent (float), date_retrieved (ISO), source (str)</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Integration tests with pytest and unittest.mock.patch for API mocking. AsyncMock for async methods. Test both success and fallback paths.</standards>
+    <locations>tests/integration/test_epic_4_rental_perplexity.py (to be created)</locations>
+    <ideas>
+      <idea id="ac-2">Test query execution: mock Perplexity, verify correct query sent</idea>
+      <idea id="ac-3">Test extraction success: mock responses with known yield strings, verify extraction</idea>
+      <idea id="ac-5">Test caching: same city called twice, verify second uses cache (no duplicate API call)</idea>
+      <idea id="ac-9">Test session state: verify rental_method_data stored with timestamp</idea>
+    </ideas>
+  </tests>
+
+  <developmentGuidance>
+    <note>Similar to Story 4.2 (Perplexity integration) but single query instead of parallel.</note>
+    <note>Reuse patterns from Story 4.2 and existing perplexity_retriever.py methods.</note>
+    <note>Percentage extraction: must return float (4.5) not decimal (0.045) for consistency with formulas.</note>
+    <note>Fallback rate 4.5% is Chablais/Annemasse average - document with comment in code.</note>
+  </developmentGuidance>
+</story-context>

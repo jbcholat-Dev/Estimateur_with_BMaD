@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<story-context id=".bmad/bmm/workflows/4-implementation/story-context" v="1.0">
+  <metadata>
+    <epicId>4</epicId>
+    <storyId>4.3</storyId>
+    <title>Additional Valuation Calculation (Terrain + Construction)</title>
+    <status>drafted</status>
+    <generatedAt>2025-11-28</generatedAt>
+    <generator>BMAD Story Context Workflow</generator>
+    <sourceStoryPath>docs/sprint-artifacts/4-3-additional-valuation-calculation-terrain-construction.md</sourceStoryPath>
+  </metadata>
+
+  <story>
+    <asA>Marie (real estate agent)</asA>
+    <iWant>the system to calculate property value using construction method</iWant>
+    <soThat>I have a third valuation perspective based on terrain + construction costs + adjustments</soThat>
+    <tasks>
+      - Create src/estimation_methods/additional_method.py module
+      - Update src/ui/epic_4_rental.py render_additional_method() function
+      - Implement result display UI
+      - Add logging throughout calculation
+      - Write unit tests
+      - Verify session state storage
+    </tasks>
+  </story>
+
+  <acceptanceCriteria>
+    <criterion id="1">Button "Calculer" triggers calculation with collected form data</criterion>
+    <criterion id="2">Formula: Gross = (terrain_m2 × terrain_price_per_m2) + (surface_habitable_m2 × construction_cost_per_m2)</criterion>
+    <criterion id="3">Formula: Adjusted = Gross × (1 + environnement_coef/100) × (1 - vetuste_coef/100)</criterion>
+    <criterion id="4">All values rounded to nearest €100</criterion>
+    <criterion id="5">Display results with breakdown (Gross Value, Adjusted Value, Breakdown notation)</criterion>
+    <criterion id="6">Results stored in st.session_state['additional_valuation'] with metadata</criterion>
+    <criterion id="7">Show explainer tooltip with formulas</criterion>
+    <criterion id="8">No calculation if required data missing (show error message)</criterion>
+  </acceptanceCriteria>
+
+  <artifacts>
+    <docs>
+      <doc>
+        <path>docs/sprint-artifacts/tech-spec-epic-4.md</path>
+        <title>EPIC 4 Technical Specification</title>
+        <section>Story 4.3 - Calculation Logic</section>
+        <snippet>Formula: Gross = (terrain_m2 × terrain_price) + (surface × construction_cost). Formula: Adjusted = Gross × (1 + env_coef/100) × (1 - vetuste_coef/100). Round €100. Return dict with gross_value, adjusted_value, terrain_cost, construction_cost, calculation_date</snippet>
+      </doc>
+      <doc>
+        <path>docs/prd.md</path>
+        <title>Product Requirements Document</title>
+        <section>Section 4.4 - Méthode Additionnelle Formula</section>
+        <snippet>Valeur brute = (Terrain × Prix/m² terrain) + (Surface × Coût construction/m²). Valeur ajustée = Valeur brute × (1 + Coef environnement) × (1 - Coef vétusté)</snippet>
+      </doc>
+      <doc>
+        <path>docs/architecture.md</path>
+        <title>System Architecture</title>
+        <section>Section 6.2 - Service Pattern</section>
+        <snippet>Services in src/*_retriever.py or src/estimation_methods/*.py. Implement with error handling, logging, fallback values. Return pd.DataFrame or dict, never None.</snippet>
+      </doc>
+    </docs>
+    <code>
+      <artifact>
+        <path>src/estimation_algorithm.py</path>
+        <kind>module</kind>
+        <symbol>functions for similarity calculations</symbol>
+        <reason>Reference implementation for estimation calculations, formula verification, rounding strategy</reason>
+      </artifact>
+      <artifact>
+        <path>src/estimation_methods/</path>
+        <kind>directory</kind>
+        <reason>New directory for additional_method.py - follows pattern similar to estimation_algorithm.py</reason>
+      </artifact>
+      <artifact>
+        <path>src/ui/epic_1_dvf.py</path>
+        <kind>controller</kind>
+        <symbol>result display logic</symbol>
+        <reason>Reference for displaying metrics and results via st.metric(), st.columns(), etc.</reason>
+      </artifact>
+    </code>
+    <dependencies>
+      <python>
+        <package name="logging" version="builtin" reason="Logging calculation steps and results" />
+        <package name="datetime" version="builtin" reason="Timestamp for calculation_date" />
+      </python>
+    </dependencies>
+  </artifacts>
+
+  <constraints>
+    <constraint priority="critical">Formula Implementation: Gross = (terrain_m2 × terrain_price) + (surface × construction_cost)</constraint>
+    <constraint priority="critical">Formula Implementation: Adjusted = Gross × (1 + env_coef/100) × (1 - vetuste_coef/100)</constraint>
+    <constraint priority="critical">Rounding: all values rounded to nearest €100 using int(value / 100) * 100</constraint>
+    <constraint priority="high">Error Handling: validate all required inputs before calculation, show error if any missing</constraint>
+    <constraint priority="high">Logging: log calculation start, intermediate values, final results, all formula applications</constraint>
+    <constraint priority="high">Return Type: return dict with gross_value, adjusted_value, terrain_cost, construction_cost, calculation_date, not DataFrame</constraint>
+    <constraint priority="medium">Session State: store to st.session_state['additional_valuation'] for EPIC 5 access</constraint>
+  </constraints>
+
+  <interfaces>
+    <interface>
+      <name>calculate_additional_valuation()</name>
+      <kind>Function</kind>
+      <signature>def calculate_additional_valuation(terrain_m2, surface_habitable_m2, terrain_price_per_m2, construction_cost_per_m2, vetuste_coef, environnement_coef) -> dict</signature>
+      <path>src/estimation_methods/additional_method.py</path>
+      <description>Calculate property value using construction method. Returns dict with gross_value, adjusted_value, terrain_cost, construction_cost, calculation_date</description>
+    </interface>
+    <interface>
+      <name>additional_valuation</name>
+      <kind>Session State Dict</kind>
+      <signature>st.session_state['additional_valuation']: Dict[str, Any]</signature>
+      <description>Stores calculation results: terrain_m2, surface_habitable_m2, terrain_cost, construction_cost, gross_value, adjusted_value, vetuste_coefficient, environnement_coefficient, calculation_date</description>
+    </interface>
+  </interfaces>
+
+  <tests>
+    <standards>Unit tests use pytest for calculation module testing. Test with known input/output pairs to verify formulas. No mocking needed for calculation module (pure logic).</standards>
+    <locations>tests/unit/test_additional_method.py (to be created)</locations>
+    <ideas>
+      <idea id="ac-2">Test formula correctness: pass known values, verify Gross calculation correct</idea>
+      <idea id="ac-3">Test coefficient application: verify Adjusted = Gross × (1+env) × (1-vetuste)</idea>
+      <idea id="ac-4">Test €100 rounding: verify rounding to nearest €100 works</idea>
+      <idea id="formula">Example: Terrain 1000m² @ 100€/m², Surface 150m² @ 1500€/m², +5% env, -10% vetuste. Gross=325k, Adjusted=306.375k→306.4k</idea>
+      <idea id="edge-cases">Test edge cases: 0 terrain, negative coefficients, very large values</idea>
+    </ideas>
+  </tests>
+
+  <developmentGuidance>
+    <note>This story depends on Story 4.1 & 4.2 (form and prices already fetched). It implements the calculation logic.</note>
+    <note>Create new module src/estimation_methods/additional_method.py following pattern from src/estimation_algorithm.py</note>
+    <note>Formula verification: Example in Tech Spec shows Terrain 1000m² @ 100€/m², Surface 150m² @ 1500€/m², +5% env, -10% vetuste → Adjusted = 306,400€</note>
+    <note>Error handling: validate all inputs non-null before calculation, return error dict or raise ValueError if data missing</note>
+    <note>Rounding strategy: use int(value / 100) * 100 to round down to nearest €100</note>
+  </developmentGuidance>
+</story-context>
