@@ -65,7 +65,7 @@ development_status:
 
   # EPIC 4: Valuation Methods - Additional & Rental
   epic-4: contexted
-  4-1-additional-valuation-method-form-input: ready-for-dev
+  4-1-additional-valuation-method-form-input: done
   4-2-perplexity-search-terrain-prices-construction-costs: ready-for-dev
   4-3-additional-valuation-calculation-terrain-construction: ready-for-dev
   4-4-rental-yield-valuation-method-form: ready-for-dev

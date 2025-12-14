@@ -104,7 +104,13 @@ with tab2:
         st.error(f"Erreur dans EPIC 2: {e}")
 
 with tab3:
-    st.info("🚧 EPIC 3 : Méthode Additionnelle (Maisons) - À venir")
+    try:
+        from src.ui import epic_4_rental
+        epic_4_rental.render()
+    except ImportError:
+        st.info("Module Méthode Additionnelle en cours de construction...")
+    except Exception as e:
+        st.error(f"Erreur dans Méthode Additionnelle: {e}")
 
 with tab4:
     st.info("🚧 EPIC 4 : Méthode Locative (Appartements) - À venir")
